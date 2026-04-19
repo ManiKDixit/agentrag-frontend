@@ -1,65 +1,97 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { ChatInterface } from "@/components/chat/ChatInterface";
+import { DocumentUpload } from "@/components/knowledge/DocumentUpload";
+import { MLPipelinePanel } from "@/components/ml/MLPipelinePanel";
+import { AuthForm } from "@/components/auth/AuthForm";
+import { MessageSquare, Database, BarChart3, LogOut, Sparkles } from "lucide-react";
+import { api } from "@/lib/api";
 
 export default function Home() {
+  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [activeTab, setActiveTab] = useState("chat");
+
+  useEffect(() => {
+    const token = api.getToken();
+    if (token) {
+      setIsAuthenticated(true);
+    }
+  }, []);
+
+  const handleLogout = () => {
+    api.clearToken();
+    localStorage.removeItem("refresh_token");
+    setIsAuthenticated(false);
+  };
+
+  if (!isAuthenticated) {
+    return <AuthForm onAuthenticated={() => setIsAuthenticated(true)} />;
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="h-screen flex flex-col bg-zinc-50">
+      {/* Header */}
+      <header className="bg-white border-b border-zinc-200 px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-white" />
+          </div>
+          <h1 className="text-lg font-semibold text-zinc-900">AgentRAG</h1>
+          <span className="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full font-medium">v1.0</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        {/* <Button variant="ghost" size="sm" onClick={handleLogout} className="text-zinc-500 hover:text-zinc-900">
+          <LogOut className="w-4 h-4 mr-2" />
+          Logout
+        </Button> */}
+      </header>
+
+      {/* Main Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+        <div className="bg-white border-b border-zinc-200 px-6">
+          <TabsList className="h-12 bg-transparent p-0 gap-1">
+            <TabsTrigger
+              value="chat"
+              className="data-[state=active]:bg-violet-50 data-[state=active]:text-violet-700 data-[state=active]:border-b-2 data-[state=active]:border-violet-600 rounded-none px-4 h-12"
+            >
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Chat
+            </TabsTrigger>
+            <TabsTrigger
+              value="knowledge"
+              className="data-[state=active]:bg-violet-50 data-[state=active]:text-violet-700 data-[state=active]:border-b-2 data-[state=active]:border-violet-600 rounded-none px-4 h-12"
+            >
+              <Database className="w-4 h-4 mr-2" />
+              Knowledge Base
+            </TabsTrigger>
+            <TabsTrigger
+              value="ml"
+              className="data-[state=active]:bg-violet-50 data-[state=active]:text-violet-700 data-[state=active]:border-b-2 data-[state=active]:border-violet-600 rounded-none px-4 h-12"
+            >
+              <BarChart3 className="w-4 h-4 mr-2" />
+              ML Pipeline
+            </TabsTrigger>
+          </TabsList>
         </div>
-      </main>
-    </div>
+
+        <TabsContent value="chat" className="flex-1 mt-0 overflow-hidden">
+          <ChatInterface />
+        </TabsContent>
+
+        <TabsContent value="knowledge" className="flex-1 p-6 overflow-auto">
+          <div className="max-w-3xl mx-auto">
+            <DocumentUpload />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="ml" className="flex-1 p-6 overflow-auto">
+          <div className="max-w-3xl mx-auto">
+            <MLPipelinePanel />
+          </div>
+        </TabsContent>
+      </Tabs>
+    </main>
   );
 }
